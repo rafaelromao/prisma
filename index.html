@@ -173,6 +173,7 @@ main img { cursor: zoom-in; }
 <section class="panel" id="overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="-1">
   <div class="intro col">
     <p class="lede">A wireless, low-profile remake of the handwired Diamond (1333+2 per half). The layout and goals are mine; Claude, working in Claude Code, generated the PCB, the printed case and every check as code.</p>
+    <p><strong>Hardware status:</strong> The reversible PCB for the keyboard halves has been fabricated, assembled and successfully tested with a NologoTech Super52840. This validation applies to the keyboard halves PCB; it does not establish physical validation of the Seeed XIAO variant or the drawer modules.</p>
   </div>
 
   <figure class="hero">
@@ -232,6 +233,7 @@ main img { cursor: zoom-in; }
     <p class="col">Both modules have the same 14 edge pins on the same nRF52840 pins, so layout, case, plate and firmware are shared. Underneath they differ. Their battery pads sit in the same two spots but swapped, so a selector on the switch face picks which hole is +: bridge <code class="num">+MID</code> or <code class="num">+USB</code>. The Super52840's pads were measured from photos against the 2.54 mm pin pitch.</p>
     <table class="spec">
       <tr><th></th><td><strong>Seeed XIAO nRF52840</strong></td><td><strong>NologoTech Super52840</strong></td></tr>
+      <tr><th>Hardware validation</th><td>Designed for this module; physical validation not reported</td><td>Fabricated halves PCB successfully tested</td></tr>
       <tr><th>Battery +</th><td>The pad nearer the middle: bridge <code class="num">+MID</code></td><td>The pad nearer the USB end: bridge <code class="num">+USB</code></td></tr>
       <tr><th>12th key</th><td>NFC1 pad (P0.09)</td><td>P0.09 in a row of nine extra GPIO pads: a hole under each, on one net</td></tr>
       <tr><th>Reset</th><td>Test pad</td><td>Same place</td></tr>
@@ -409,7 +411,7 @@ packs come in round numbers anyway.</p>
 <td>Seeed Studio XIAO nRF52840, <strong>or</strong> NologoTech Super52840</td>
 <td>2</td>
 <td><code>Seeed XIAO nRF52840</code> / <code>Super52840</code> or <code>MINI NRF52840 18x21</code></td>
-<td>The same board takes either; set its battery selector to match (BUILD.md, step 1). XIAO: the plain one (not "Sense", not "Plus"), genuine Seeed, since the board relies on its bottom pads (BAT, GND, NFC1). Super52840: the one with B+/B- pads and a row of nine GPIO pads underneath.</td>
+<td>The same board takes either; set its battery selector to match (BUILD.md, step 1). XIAO: the plain one (not "Sense", not "Plus"), genuine Seeed, since the board relies on its bottom pads (BAT, GND, NFC1). Super52840: the one with B+/B- pads and a row of nine GPIO pads underneath; successfully tested on the fabricated halves PCB.</td>
 </tr>
 <tr>
 <td>3</td>
@@ -763,6 +765,7 @@ shims, and a 1.8 mm insulating spacer/tape stack for the I²C breakout (no print
 <p>Everything is soldered with an iron: no paste, no hot air. Build one half at a
 time. Both halves use the same PCB, turned over for the right half.</p>
 <p><strong>The module</strong> is a Seeed XIAO nRF52840 or a NologoTech Super52840. The board takes either: a battery selector, set in step 1, matches it to your module. The other steps are the same for both.</p>
+<p><strong>Hardware status:</strong> The reversible PCB for the keyboard halves has been fabricated, assembled and successfully tested with a NologoTech Super52840. This validation applies to the keyboard halves PCB; it does not establish physical validation of the Seeed XIAO variant or the drawer modules.</p>
 <h3 id="b-tools">Tools</h3>
 <ul>
 <li>Temperature-controlled iron with a <strong>small chisel tip</strong> (1.6–2 mm) for the module, sockets and JST tabs, and a <strong>fine conical tip</strong> for the power switch.</li>
