@@ -7,6 +7,8 @@ time. Both halves use the same PCB, turned over for the right half.
 
 **The module** is a Seeed XIAO nRF52840 or a NologoTech Super52840. The board takes either: a battery selector, set in step 1, matches it to your module. The other steps are the same for both.
 
+**Hardware status:** The reversible PCB for the keyboard halves has been fabricated, assembled and successfully tested with a NologoTech Super52840. This validation applies to the keyboard halves PCB; it does not establish physical validation of the Seeed XIAO variant or the drawer modules.
+
 ## Tools
 
 - Temperature-controlled iron with a **small chisel tip** (1.6–2 mm) for the module, sockets and JST tabs, and a **fine conical tip** for the power switch.

@@ -6,6 +6,9 @@ battery in each half. The halves join magnetically into a unibody, or stack back
 back for transport. The [project page](https://rafaelromao.github.io/prisma/) has the
 boards, renders, BOM and build guide on one page.
 
+**Hardware status:** The reversible PCB for the keyboard halves has been fabricated, assembled and successfully tested with a NologoTech Super52840.
+This validation applies to the keyboard halves PCB; it does not establish physical validation of the Seeed XIAO variant or the drawer modules.
+
 ## One board, either module
 
 The board takes a Seeed XIAO nRF52840 (the genuine one) or a NologoTech Super52840
