@@ -7,7 +7,7 @@ One reversible board serves both halves. Left half: parts on the B face.
 Right half: board turned over, parts on the F face.
 
 The module is a Seeed XIAO nRF52840 or a NologoTech Super52840 (footprints.py): their battery
-pads are swapped, so a solder-jumper selector on the switch face picks which battery hole is +.
+battery polarity can differ by module revision, so a solder-jumper selector picks the actual B+ hole.
 """
 import json
 import math
@@ -16,11 +16,13 @@ import sys
 
 import pcbnew
 
+from power_layout import GROUND_JUMPERS, GROUND_SPOT, POWER_TEST_POINTS
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PCB_DIR = os.path.join(HERE, "pcb")
 # The battery selector (footprints.py's SELECTOR): per row, which net each battery hole takes.
 # +MID: the hole nearer the module's middle is + (the Xiao's VBAT); +USB: the one nearer the USB
-# end is (the Super52840's B+). Bridge one row, never both.
+# end is. Identify B+ on the actual loose module. Bridge one row, never both.
 SELECTOR = {"+MID": (4.2, {"BATM": "VBAT", "BATU": "GND"}),
             "+USB": (6.4, {"BATM": "GND", "BATU": "VBAT"})}
 BOARD = os.path.join(PCB_DIR, "prisma.kicad_pcb")
@@ -218,6 +220,23 @@ def build():
                 outer, inner = ("1", "2") if c < 0 else ("2", "1")
                 set_pads(jp, {outer: hole, inner: nets_of[hole]}, board, nets)
 
+    # --- independent lateral ground, required for either controller and either polarity.
+    # Left MCU on B has GND at L13; right MCU on F has GND at L2.
+    # Jumpers are on the switch face. Never bridge the inactive face (it is D1).
+    for side, (ref, signal, half) in GROUND_JUMPERS.items():
+        jp = add_fp(board, f"SolderJumper_{side}", ref, GROUND_SPOT, 0, f"GND {half}")
+        set_pads(jp, {"1": signal, "2": "GND"}, board, nets)
+        layer = pcbnew.F_SilkS if side == "F" else pcbnew.B_SilkS
+        text(board, "GL" if half == "left" else "GR", (36.0, GROUND_SPOT[1]),
+             layer, 1.0, mirror=side == "B")
+    # Flush exposed copper for probing and a switched-positive wire fallback.
+    # Both faces have pads; the router must connect every copy.
+    for ref, (signal, spot) in POWER_TEST_POINTS.items():
+        tp = add_fp(board, "PowerTestPoint_Reversible", ref, spot, 0, signal)
+        set_pads(tp, {"1": signal}, board, nets)
+        for side, layer in (("F", pcbnew.F_SilkS), ("B", pcbnew.B_SilkS)):
+            text(board, signal, (36.0, spot[1]), layer, 1.0, mirror=side == "B")
+
     # --- power: Xiao VBAT -> switch -> JST. Lever pokes out next to the USB port.
     pw = add_fp(board, "SW_MSK12C02_Reversible", "SW13", (D["power_switch"]["x"], D["power_switch"]["y"]),
                 D["power_switch"]["r"] + 180, "MSK-12C02")
@@ -266,8 +285,8 @@ def build():
     # titles run up the strip along the inner wall, between the battery and the inner thumb
     tx = D["wall_in"] - 4.5
     ty = (D["battery"]["bounds"][3] + D["keys"]["thumb_inner"]["y"]) / 2 - 4
-    text(board, "PRISMA", (tx, ty), pcbnew.F_SilkS, 1.4, -90)
-    text(board, "PRISMA", (tx, ty), pcbnew.B_SilkS, 1.4, -90, mirror=True)
+    text(board, "PRISMA V2", (tx, ty), pcbnew.F_SilkS, 1.4, -90)
+    text(board, "PRISMA V2", (tx, ty), pcbnew.B_SilkS, 1.4, -90, mirror=True)
     text(board, "RIGHT: parts on this face", (tx + 2.4, ty), pcbnew.F_SilkS, 1.0, -90)
     text(board, "LEFT: parts on this face", (tx + 2.4, ty), pcbnew.B_SilkS, 1.0, -90, mirror=True)
     for j, (lb, lf) in pairs.items():

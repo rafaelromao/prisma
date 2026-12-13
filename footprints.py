@@ -11,6 +11,8 @@ button's pads follow KiCad's Button_Switch_SMD:SW_SPST_TL3342 (CC-BY-SA 4.0).
 import json
 import os
 
+from power_layout import TEST_POINT_DIAMETER
+
 from shapely.geometry import Point, box
 
 OUT = "prisma.pretty"
@@ -306,6 +308,16 @@ def jumper(name, side):
     write(name, L)
 
 
+def power_test_point():
+    """Flat exposed 1.5 mm pad on each face; no installed part or protruding pin."""
+    name = "PowerTestPoint_Reversible"
+    L = header(name, "Reversible battery power test point")
+    for side in ("F", "B"):
+        L.append(smd("1", 0, 0, TEST_POINT_DIAMETER, TEST_POINT_DIAMETER,
+                     [f"{side}.Cu", f"{side}.Mask"], shape="circle"))
+    write(name, L)
+
+
 def mount_hole():
     """Case screw hole, sized by design.json's screw (the head sits in the plate, not here)."""
     screw = json.load(open("design.json"))["screw"]
@@ -324,5 +336,6 @@ if __name__ == "__main__":
     reset_button()
     jumper("SolderJumper_F", "F")
     jumper("SolderJumper_B", "B")
+    power_test_point()
     mount_hole()
     print(sorted(os.listdir(OUT)))

@@ -13,7 +13,9 @@ rm -f pcb/prisma.ses pcb/prisma.kicad_pcb
 (cd pcb && timeout 2400 "$JAVA" -jar "$FREEROUTING" -de prisma.dsn -do prisma.ses \
     -mp 100 --gui.enabled=false > route.log 2>&1)
 grep -E 'session completed' pcb/route.log | sed 's/.*final score/final score/' | cut -c1-80
-./kicad.sh python3 build_pcb.py import 2>&1 | grep -v swig
+./kicad.sh python3 build_pcb.py import > .render-import.log 2>&1 || { cat .render-import.log; exit 1; }
+grep -v swig .render-import.log || true
+rm .render-import.log
 ./kicad.sh kicad-cli pcb drc --format json -o pcb/drc.json pcb/prisma.kicad_pcb >/dev/null 2>&1
 python3 - <<'PY'
 import json, collections
@@ -25,4 +27,7 @@ for v in d['violations']:
 print('unconnected', len(d['unconnected_items']))
 for v in d['unconnected_items']:
     print('  ', ' -> '.join(i['description'][:50] + str(i.get('pos')) for i in v['items']))
+if any(v['severity'] == 'error' for v in d['violations']) or d['unconnected_items']:
+    raise SystemExit('Routing failed: do not fabricate')
 PY
+./kicad.sh python3 check_pcb.py
