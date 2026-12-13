@@ -69,29 +69,102 @@ for key in PINOUT["assign"]:
 # --- D0-D2 jumpers: module side on its own net, one module pad and one jumper
 for j, (lb, lf) in pairs.items():
     for loc in (lb, lf):
-        check(f"X_L{loc}: module pad L{loc} and JP{loc} only", on(f"X_L{loc}") == sorted([("U1", f"L{loc}"), (f"JP{loc}", "1")]),
-              str(on(f"X_L{loc}")))
+        expected = [("U1", f"L{loc}"), (f"JP{loc}", "1")]
+        if loc in (2, 13):
+            expected.append(("JG_R" if loc == 2 else "JG_L", "1"))
+        check(f"X_L{loc}: module pad and permitted jumpers only",
+              on(f"X_L{loc}") == sorted(expected), str(on(f"X_L{loc}")))
 
 # --- battery: JST + -> power switch -> VBAT; the selector picks which module hole is VBAT and GND
-check("BAT+: JST pin 1 and the switch's throw", on("BAT+") == [("J1", "1"), ("SW13", "1")], str(on("BAT+")))
+check("BAT+: JST pin 1 and the switch's throw", on("BAT+") == [("J1", "1"), ("SW13", "1"), ("TP1", "1")], str(on("BAT+")))
 check("JST pin 2 and tabs on GND", ("J1", "2") in nets["GND"] and ("J1", "MP") in nets["GND"])
 vbat = on("VBAT")
 check("VBAT: the switch's common and spare throw", ("SW13", "2") in vbat and ("SW13", "3") in vbat, str(vbat))
-check("VBAT: nothing but the switch and the selector", all(r == "SW13" or r.startswith("JS") for r, _ in vbat), str(vbat))
+check("VBAT: nothing but the switch and the selector", all(r in ("SW13", "TP2") or r.startswith("JS") for r, _ in vbat), str(vbat))
 for hole in ("BATM", "BATU"):
     pads = on(hole)
     check(f"{hole}: the module's two holes and four selector jumpers",
           nets[hole].count(("U1", hole)) == 2 and len([p for p in pads if p[0].startswith("JS")]) == 4, str(pads))
 # each selector row: one jumper per hole; +MID makes BATM VBAT, +USB makes BATU VBAT
-rows = {}
-for fp in board.GetFootprints():
-    if fp.GetReference().startswith("JS"):
+footprints = {fp.GetReference(): fp for fp in board.GetFootprints()}
+
+
+def side_of(fp):
+    layers = {p.IsOnLayer(pcbnew.F_Cu) for p in fp.Pads()}
+    return "F" if layers == {True} else "B" if layers == {False} else None
+
+
+def pad_nets(fp):
+    return {p.GetNumber(): p.GetNetname() for p in fp.Pads()}
+
+
+# Check the exact population, not a set aggregated across faces.
+selector = {}
+for ref, fp in footprints.items():
+    if ref.startswith("JS"):
         row, hole = fp.GetValue().split()
-        n = {p.GetNumber(): p.GetNetname() for p in fp.Pads()}
-        other = (set(n.values()) - {hole}).pop()
-        rows.setdefault(row, {}).setdefault(hole, set()).add(other)
-check("selector +MID: BATM to VBAT, BATU to GND", rows.get("+MID") == {"BATM": {"VBAT"}, "BATU": {"GND"}}, str(rows.get("+MID")))
-check("selector +USB: BATM to GND, BATU to VBAT", rows.get("+USB") == {"BATM": {"GND"}, "BATU": {"VBAT"}}, str(rows.get("+USB")))
+        pair = frozenset(pad_nets(fp).values())
+        selector.setdefault((side_of(fp), row, hole), []).append(pair)
+for side in ("F", "B"):
+    for row, mapping in (("+MID", {"BATM": "VBAT", "BATU": "GND"}),
+                         ("+USB", {"BATM": "GND", "BATU": "VBAT"})):
+        for hole, target in mapping.items():
+            check(f"{side} {row} {hole}: exact selector pair",
+                  selector.get((side, row, hole)) == [frozenset((hole, target))])
+check("eight selector pairs, no unexpected locations", len(selector) == 8)
+
+for side, ref, signal in (("F", "JG_L", "X_L13"), ("B", "JG_R", "X_L2")):
+    fp = footprints.get(ref)
+    check(f"{ref}: dedicated lateral GND on {side} switch face",
+          fp is not None and side_of(fp) == side
+          and pad_nets(fp) == {"1": signal, "2": "GND"})
+for ref, signal in (("TP1", "BAT+"), ("TP2", "VBAT"), ("TP3", "GND")):
+    fp = footprints.get(ref)
+    pads = list(fp.Pads()) if fp is not None else []
+    check(f"{ref}: {signal} accessible from both faces",
+          len(pads) == 2 and all(p.GetNetname() == signal for p in pads)
+          and sum(p.IsOnLayer(pcbnew.F_Cu) for p in pads) == 1
+          and sum(p.IsOnLayer(pcbnew.B_Cu) for p in pads) == 1)
+
+# Simulate the actually closed jumpers on each switch face. Treat controller
+# contacts as separate graph nodes so that a missing B- joint is not hidden.
+# Check both supported polarities and both power switch states.
+def connected(edges, a, b):
+    seen = {a}
+    while True:
+        after = seen | {v for x, y in edges for u, v in ((x, y), (y, x)) if u in seen}
+        if after == seen:
+            return b in seen
+        seen = after
+
+
+for half, side, gref, ground, d1, gpio_refs in (
+        ("left", "F", "JG_L", "X_L13", "X_L2", ("JP1", "JP2", "JP3")),
+        ("right", "B", "JG_R", "X_L2", "X_L13", ("JP14", "JP13", "JP12"))):
+    for row, positive, negative in (("+MID", "BATM", "BATU"), ("+USB", "BATU", "BATM")):
+        for on_switch in (False, True):
+            for negative_joint in (False, True):
+                edges = []
+                for ref in (*gpio_refs, gref):
+                    if ref in footprints:
+                        edges.append(tuple(pad_nets(footprints[ref]).values()))
+                for hole in ("BATM", "BATU"):
+                    edges.extend(tuple(pair) for pair in selector.get((side, row, hole), [])
+                                 if len(pair) == 2)
+                edges.extend([(ground, "MCU_GND"), (positive, "MCU_B+")])
+                if negative_joint:
+                    edges.append((negative, "MCU_GND"))
+                if on_switch:
+                    edges.append(("BAT+", "VBAT"))
+                tag = f"{half} {row} ON={on_switch} B- joint={negative_joint}"
+                check(f"{tag}: GND independently connected",
+                      connected(edges, "GND", "MCU_GND"))
+                check(f"{tag}: D1 not grounded",
+                      not connected(edges, d1, "GND"))
+                check(f"{tag}: positive switched",
+                      connected(edges, "BAT+", "MCU_B+") == on_switch)
+                check(f"{tag}: no supply short",
+                      not connected(edges, "VBAT", "GND"))
 
 # --- reset: each half's hole to its own copy of the button, the other side to GND
 check("RST_L: the left half's hole and the F-face button", on("RST_L") == [("SW14", "1"), ("U1", "RSTL")], str(on("RST_L")))
