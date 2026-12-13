@@ -11,6 +11,8 @@ button's pads follow KiCad's Button_Switch_SMD:SW_SPST_TL3342 (CC-BY-SA 4.0).
 import json
 import os
 
+from power_layout import TEST_POINT_DIAMETER
+
 from shapely.geometry import Point, box
 
 OUT = "prisma.pretty"
@@ -311,7 +313,7 @@ def power_test_point():
     name = "PowerTestPoint_Reversible"
     L = header(name, "Reversible battery power test point")
     for side in ("F", "B"):
-        L.append(smd("1", 0, 0, 1.5, 1.5,
+        L.append(smd("1", 0, 0, TEST_POINT_DIAMETER, TEST_POINT_DIAMETER,
                      [f"{side}.Cu", f"{side}.Mask"], shape="circle"))
     write(name, L)
 
