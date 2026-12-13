@@ -1,5 +1,7 @@
 # Prisma
 
+> **PCB v2 development (not for fabrication):** see [PCB_V2.md](PCB_V2.md). The design sources are being revised; the checked-in routed PCB, ZIP, drawings and renders remain v1 until regenerated and qualified. Do not order them as v2.
+
 A wireless Choc v1 split keyboard: the handwired Diamond's 1333+2 layout on one
 reversible PCB per half, a XIAO-sized nRF52840 module, and a 7 × 20 × 40 mm (500 mAh)
 battery in each half. The halves join magnetically into a unibody, or stack back to
@@ -16,7 +18,7 @@ where the board reaches the battery, the 12th key and reset:
 - **Battery.** Their battery pads are in the same two spots, but swapped: the XIAO's
   + (VBAT) is the pad nearer the module's middle, the Super52840's + (B+) the one
   nearer the USB end. A **battery selector** on the switch face picks which hole is
-  +: bridge the row labelled `+MID` for a XIAO, `+USB` for a Super52840. Never both:
+  +: bridge `+MID` when the measured positive pad is nearer the middle, or `+USB` when nearer the USB connector. Super52840 lots have been observed with either polarity; measure the loose module first. Never both:
   that shorts the battery.
 - **12th key (P0.09).** The XIAO's NFC1 pad, or the Super52840's P0.09 pad in its row
   of nine extra GPIO pads: a hole under each, on the same net. Under a XIAO, the
