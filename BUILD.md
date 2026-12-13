@@ -1,5 +1,7 @@
 # Prisma: soldering and assembly
 
+> **PCB v2 development:** the design sources add a mandatory lateral-GND jumper and power test pads. Until the routing/DRC and fabrication gate in [PCB_V2.md](PCB_V2.md) are complete, the checked-in board, drawings, renders and fabrication ZIP are v1. See that document for v2 changes and the verified v1 repair.
+
 The module, battery and battery socket all end up inside the case, under the PCB. Only the USB-C port and the power-switch lever show, through openings in the outer wall: a recess the size of a cable's plug in front of the port, and a slot open to the top for the lever. Push the lever with a fingernail. The module's LED and its own reset button face the case floor, so flash and test it before closing the case. A second reset button on the switch face, wired to the module's reset pad, works with the case closed: it sits in a cone in the plate, above the thumbs.
 
 Everything is soldered with an iron: no paste, no hot air. Build one half at a
@@ -60,9 +62,9 @@ Next to them is the **battery selector**: two rows of two pad pairs, labelled `+
 | Module | Bridge both pairs in row |
 |---|---|
 | Seeed XIAO nRF52840 | `+MID` (its + pad is the one nearer the module's middle) |
-| Super52840 | `+USB` (its B+ pad is the one nearer the USB end) |
+| Super52840 | `+MID` or `+USB`, according to measured physical B+ location |
 
-**Bridge one row only.** Both rows short the battery; the wrong row connects it backwards. Both halves get the same row.
+**Bridge one row only.** Both rows short the battery; the wrong row connects it backwards. Both halves get the same row only if the actual module polarity is identical. Super52840 lots have been observed with opposite battery-pad polarity. With the loose module unpowered, identify the pad continuous to lateral GND as B−. Select according to the measured B+ position, not the model name or manufacturing date. Stop if the measured polarity is ambiguous.
 
 ![Left half, switch face](renders/xiao_left_half.png)
 ![Right half, switch face (mirrored, as you see it)](renders/xiao_right_half.png)
@@ -93,6 +95,7 @@ The battery holes and one P0.09 hole are smaller than the rest (0.6 mm, as large
 
 - **Before any battery goes in:** the power switch's middle pad (VBAT; the switch is fitted in step 3) must **not** beep to the module's GND castellation. A beep may indicate the wrong selector row, both rows bridged, or another short: find and fix it first.
 - The battery hole the selector made + beeps to the power switch's middle pin.
+- JST negative must beep to the MCU's actual lateral GND. Continuity to the PCB battery hole alone is insufficient. Keep battery and USB unplugged. Do not repeatedly heat a failed hidden joint; see [the verified v1 wire repair](PCB_V2.md).
 - The RST hole does **not** beep to GND (the module's reset is pulled up inside the module: a beep means a solder bridge, and the half would sit in reset).
 - No two adjacent castellations beep to each other.
 
