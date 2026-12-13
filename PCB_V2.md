@@ -11,7 +11,7 @@ This establishes an open negative connection at the module interface as the func
 ## Electrical design changes
 
 - Keep one reversible board, existing outline, key nets, firmware pinout, JST and switch placement. Do not connect both mirrored lateral positions permanently to ground.
-- Bridge the dedicated ground jumper only on the switch face: left half (module B, switch F) JG_L connects X_L13 to GND; right half (module F, switch B) JG_R connects X_L2 to GND. On the opposite mount these locations are D1; the inactive ground jumper must be open. Existing D0–D2 jumpers remain unchanged.
+- Bridge the dedicated ground jumper only on the switch face: left half (module B, switch F), marked GL, JG_L connects X_L13 to GND; right half (module F, switch B), marked GR, JG_R connects X_L2 to GND. On the opposite mount these locations are D1; the inactive ground jumper must be open. Existing D0–D2 jumpers remain unchanged.
 - Ground through the lateral castellation is mandatory. The selected B− hole can provide redundant ground if correctly soldered, but a missing hidden B− joint no longer prevents battery operation.
 - Both battery selector rows remain available for either module. Use the actual positive pad location: +MID for the pad toward the middle, +USB toward the USB connector. Bridge both pairs of the chosen row on the switch face only. Never close both rows.
 - Expose BAT+ (TP1, unswitched), VBAT (TP2, switched) and GND (TP3) on both faces. These pads are for measurements, and TP2 is an alternative switched-positive wire landing point. Do not connect B+ to TP1: this would bypass the switch.
@@ -31,7 +31,7 @@ With a loose module and an unsoldered v1 board (and then with a v2 1:1 print or 
 
 ## Assembly and acceptance (v2 only)
 
-Before fitting a module, bridge the three D0–D2 jumpers, the correct selector row, and the one GND L/R jumper on the switch face. Verify every chosen bridge and verify that the inactive GND jumper and other selector row remain open. Dry-fit the module and pre-tin the required pads. Solder the castellations and the qualified B+ connection; a B− joint is optional redundancy. Do not reheat a hidden contact repeatedly. With battery and USB disconnected:
+Before fitting a module, bridge the three D0–D2 jumpers, the correct selector row, and the one GL (left) or GR (right) ground jumper on the switch face. Verify every chosen bridge and verify that the inactive GND jumper and other selector row remain open. Dry-fit the module and pre-tin the required pads. Solder the castellations and the qualified B+ connection; a B− joint is optional redundancy. Do not reheat a hidden contact repeatedly. With battery and USB disconnected:
 
 | Measurement | Expected |
 |---|---|
