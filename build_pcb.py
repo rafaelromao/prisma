@@ -7,7 +7,7 @@ One reversible board serves both halves. Left half: parts on the B face.
 Right half: board turned over, parts on the F face.
 
 The module is a Seeed XIAO nRF52840 or a NologoTech Super52840 (footprints.py): their battery
-pads are swapped, so a solder-jumper selector on the switch face picks which battery hole is +.
+battery polarity can differ by module revision, so a solder-jumper selector picks the actual B+ hole.
 """
 import json
 import math
@@ -16,21 +16,15 @@ import sys
 
 import pcbnew
 
+from power_layout import GROUND_JUMPERS, GROUND_SPOT, POWER_TEST_POINTS
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PCB_DIR = os.path.join(HERE, "pcb")
 # The battery selector (footprints.py's SELECTOR): per row, which net each battery hole takes.
 # +MID: the hole nearer the module's middle is + (the Xiao's VBAT); +USB: the one nearer the USB
-# end is (the Super52840's B+). Bridge one row, never both.
+# end is. Identify B+ on the actual loose module. Bridge one row, never both.
 SELECTOR = {"+MID": (4.2, {"BATM": "VBAT", "BATU": "GND"}),
             "+USB": (6.4, {"BATM": "GND", "BATU": "VBAT"})}
-# Independent, face-specific ground jumpers. The inactive face MUST stay open:
-# the same lateral position is D1 when populated on the opposite face.
-# Keep these outside the controller outline so they remain accessible after assembly.
-GROUND_JUMPERS = {"F": ("JG_L", "X_L13", "left"), "B": ("JG_R", "X_L2", "right")}
-GROUND_SPOT = (33.0, 29.2)
-POWER_TEST_POINTS = {"TP1": ("BAT+", (33.0, 23.2)),
-                     "TP2": ("VBAT", (33.0, 26.2)),
-                     "TP3": ("GND", (33.0, 32.0))}
 BOARD = os.path.join(PCB_DIR, "prisma.kicad_pcb")
 LIB = os.path.join(PCB_DIR, "prisma.pretty")
 OFF = (100.0, 100.0)          # design origin on the KiCad page
@@ -233,8 +227,8 @@ def build():
         jp = add_fp(board, f"SolderJumper_{side}", ref, GROUND_SPOT, 0, f"GND {half}")
         set_pads(jp, {"1": signal, "2": "GND"}, board, nets)
         layer = pcbnew.F_SilkS if side == "F" else pcbnew.B_SilkS
-        text(board, "GND L" if half == "left" else "GND R", (36.0, 29.2),
-             layer, 1.0, 90, mirror=side == "B")
+        text(board, "GL" if half == "left" else "GR", (36.0, GROUND_SPOT[1]),
+             layer, 1.0, mirror=side == "B")
     # Flush exposed copper for probing and a switched-positive wire fallback.
     # Both faces have pads; the router must connect every copy.
     for ref, (signal, spot) in POWER_TEST_POINTS.items():
