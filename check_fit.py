@@ -23,6 +23,8 @@ from shapely.geometry import box
 
 import case as C
 import design as DZ
+from power_layout import (GROUND_SPOT, POWER_TEST_POINTS, GROUND_BRIDGE_SIZE,
+                          GROUND_BRIDGE_HEIGHT, TEST_POINT_DIAMETER)
 
 D = json.load(open("design.json"))
 PL = D["plate"]
@@ -82,6 +84,25 @@ xc_, xa_ = (D["xiao"]["x"], D["xiao"]["y"]), D["xiao"]["r"]
 for nm, sx in (("RSTR", 1), ("RSTL", -1)):
     hx, hy = DZ.local_to_board(xc_, xa_, (sx * FP.XIAO_RST[0], FP.XIAO_RST[1]))
     overlap(f"{nm} hole solder blob vs plate", cyl(1.4, 2.0).translate((hx, hy, C.PCB_T)), plate_at)
+# New v2 bridge is on the switch face, not beneath the controller. Model
+# the permitted solder envelope and check the copper is away from other parts
+# on either face. A bare test pad has no protruding pin.
+gx, gy = GROUND_SPOT
+gw, gh = GROUND_BRIDGE_SIZE
+bridge = box(gx - gw / 2, gy - gh / 2, gx + gw / 2, gy + gh / 2).buffer(0.15)
+overlap("v2 ground bridge vs plate", C.slab(bridge, C.PCB_T, C.PCB_T + GROUND_BRIDGE_HEIGHT), plate_at)
+test_pads = [("ground jumper", bridge)] + [(ref, Point(pos).buffer(TEST_POINT_DIAMETER / 2))
+             for ref, (_, pos) in POWER_TEST_POINTS.items()]
+board_poly = Polygon(D["pcb_outline"])
+reset_keep = DZ.place(DZ.rect(*RB["keep"]), rbc, rbr)
+for name, poly in test_pads:
+    clear = poly.buffer(0.25)
+    hits = (clear.difference(board_poly).area + clear.intersection(bodies).area
+            + clear.intersection(reset_keep).area
+            + sum(clear.intersection(p).area for _, p, _ in parts)
+            + sum(clear.intersection(Point(h).buffer(2.0)).area for h in D["mount_holes"]))
+    results.append(hits)
+    print(f"{name + ' v2 clearance':34s} {hits:8.3f} mm2")
 from layout import cap
 caps = unary_union([cap(*keys[n]) for n in DZ.KEY_ORDER])
 cone_top = Point(rbc).buffer(RB["throat"] / 2 + PL["thick"] + PL["gap"] - RB["pocket_h"])
