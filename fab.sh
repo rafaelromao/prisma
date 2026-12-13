@@ -3,6 +3,17 @@
 # outline) and drill files, zipped flat into fab/prisma_jlcpcb.zip.
 set -e
 cd "$(dirname "$(readlink -f "$0")")"
+# Block stale v1 boards and routing failures before touching old exports.
+./kicad.sh python3 check_pcb.py
+mkdir -p .render
+./kicad.sh kicad-cli pcb drc --format json -o .render/fab-drc.json pcb/prisma.kicad_pcb >/dev/null
+python3 - <<'PY'
+import json
+with open(".render/fab-drc.json") as f:
+    d = json.load(f)
+if any(v["severity"] == "error" for v in d["violations"]) or d["unconnected_items"]:
+    raise SystemExit("Fabrication blocked: PCB has DRC errors or unconnected items")
+PY
 rm -rf .render/fab && mkdir -p .render/fab fab
 ./kicad.sh kicad-cli pcb export gerbers --no-protel-ext --subtract-soldermask \
     --layers F.Cu,B.Cu,F.Mask,B.Mask,F.Silkscreen,B.Silkscreen,Edge.Cuts \
